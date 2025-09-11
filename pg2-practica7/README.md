@@ -1,6 +1,6 @@
 # Flujograma
 
-Una librería Python para generar flujogramas automáticamente a partir de texto en lenguaje natural controlado.
+Una librería Python para generar flujogramas automáticamente a partir de texto en lenguaje controlado.
 
 ## Características
 

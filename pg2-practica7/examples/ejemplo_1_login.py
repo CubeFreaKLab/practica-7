@@ -1,8 +1,3 @@
-#!/usr/bin/env python3
-"""
-Ejemplo 1: Sistema de Login
-Demuestra un proceso de autenticación básico con validación
-"""
 import os
 import sys
 
@@ -11,8 +6,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from flujograma import generate_diagram
 
+"""
+Ejemplo 1: Sistema de Login
+Demuestra un proceso de autenticación básico con validación
+"""
+
 def main():
-    print("🔐 Ejemplo 1: Sistema de Login")
+    print("Ejemplo 1: Sistema de Login")
     print("=" * 40)
     
     # Texto del diagrama en español
@@ -34,12 +34,12 @@ FIN
             title="Sistema de Login"
         )
         
-        print(f"✅ Diagrama generado exitosamente: {archivo_generado}")
-        print("📝 Descripción: Proceso de autenticación de usuario")
-        print("🎯 Características: Condicional simple con dos ramas")
+        print(f"Diagrama generado exitosamente: {archivo_generado}")
+        print("Descripción: Proceso de autenticación de usuario")
+        print("Características: Condicional simple con dos ramas")
         
     except Exception as e:
-        print(f"❌ Error al generar diagrama: {e}")
+        print(f"Error al generar diagrama: {e}")
 
 if __name__ == "__main__":
     main()

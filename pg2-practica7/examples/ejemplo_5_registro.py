@@ -1,8 +1,3 @@
-#!/usr/bin/env python3
-"""
-Ejemplo 5: Proceso de Registro de Usuario
-Demuestra un flujo de registro con validaciones múltiples
-"""
 import os
 import sys
 
@@ -11,8 +6,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from flujograma import generate_diagram
 
+"""
+Ejemplo 5: Proceso de Registro de Usuario
+Demuestra un flujo de registro con validaciones múltiples
+"""
+
 def main():
-    print("📝 Ejemplo 5: Proceso de Registro de Usuario")
+    print("Ejemplo 5: Proceso de Registro de Usuario")
     print("=" * 40)
     
     # Texto del diagrama en español
@@ -37,12 +37,12 @@ FIN
             title="Proceso de Registro de Usuario"
         )
         
-        print(f"✅ Diagrama generado exitosamente: {archivo_generado}")
-        print("📝 Descripción: Flujo completo de registro de nuevo usuario")
-        print("🎯 Características: Proceso con validación y notificación")
+        print(f"Diagrama generado exitosamente: {archivo_generado}")
+        print("Descripción: Flujo completo de registro de nuevo usuario")
+        print("Características: Proceso con validación y notificación")
         
     except Exception as e:
-        print(f"❌ Error al generar diagrama: {e}")
+        print(f"Error al generar diagrama: {e}")
 
 if __name__ == "__main__":
     main()

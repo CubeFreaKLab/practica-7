@@ -1,8 +1,3 @@
-#!/usr/bin/env python3
-"""
-Ejemplo 3: Proceso de Compras Online
-Demuestra un flujo de comercio electrónico completo
-"""
 import os
 import sys
 
@@ -11,8 +6,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from flujograma import generate_diagram
 
+"""
+Ejemplo 3: Proceso de Compras Online
+Demuestra un flujo de comercio electrónico completo
+"""
+
 def main():
-    print("🛒 Ejemplo 3: Proceso de Compras Online")
+    print("Ejemplo 3: Proceso de Compras Online")
     print("=" * 40)
     
     # Texto del diagrama en español
@@ -37,12 +37,12 @@ FIN
             title="Proceso de Compras Online"
         )
         
-        print(f"✅ Diagrama generado exitosamente: {archivo_generado}")
-        print("📝 Descripción: Flujo completo de compra en línea")
-        print("🎯 Características: Proceso de negocio con validación")
+        print(f"Diagrama generado exitosamente: {archivo_generado}")
+        print("Descripción: Flujo completo de compra en línea")
+        print("Características: Proceso de negocio con validación")
         
     except Exception as e:
-        print(f"❌ Error al generar diagrama: {e}")
+        print(f"Error al generar diagrama: {e}")
 
 if __name__ == "__main__":
     main()

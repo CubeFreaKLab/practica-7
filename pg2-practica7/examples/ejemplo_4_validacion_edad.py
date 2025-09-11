@@ -1,8 +1,3 @@
-#!/usr/bin/env python3
-"""
-Ejemplo 4: Validación de Edad
-Demuestra un proceso de validación con múltiples condiciones
-"""
 import os
 import sys
 
@@ -11,8 +6,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from flujograma import generate_diagram
 
+"""
+Ejemplo 4: Validación de Edad
+Demuestra un proceso de validación con múltiples condiciones
+"""
+
 def main():
-    print("🔞 Ejemplo 4: Validación de Edad")
+    print("Ejemplo 4: Validación de Edad")
     print("=" * 40)
     
     # Texto del diagrama en español
@@ -35,12 +35,12 @@ FIN
             title="Validación de Edad"
         )
         
-        print(f"✅ Diagrama generado exitosamente: {archivo_generado}")
-        print("📝 Descripción: Sistema de control de acceso por edad")
-        print("🎯 Características: Validación con cálculo de edad")
+        print(f"Diagrama generado exitosamente: {archivo_generado}")
+        print("Descripción: Sistema de control de acceso por edad")
+        print("Características: Validación con cálculo de edad")
         
     except Exception as e:
-        print(f"❌ Error al generar diagrama: {e}")
+        print(f"Error al generar diagrama: {e}")
 
 if __name__ == "__main__":
     main()
