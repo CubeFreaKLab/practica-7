@@ -45,6 +45,12 @@ class SpanishRules(LanguageRules):
             r'(?:llamar|invocar)\s+(.+?)[.]?$'
         ]
     
+    def get_start_patterns(self) -> List[str]:
+        """Patrones para nodos de inicio en español"""
+        return [
+            r'^(?:inicio|iniciar|comenzar|empezar|start)[.]?$',
+        ]
+    
     def get_end_patterns(self) -> List[str]:
         """Patrones para nodos de fin en español"""
         return [
@@ -68,11 +74,11 @@ class SpanishRules(LanguageRules):
     
     def get_start_text(self) -> str:
         """Texto para el nodo de inicio en español"""
-        return "Inicio"
+        return "INICIO"
     
     def get_end_text(self) -> str:
         """Texto para el nodo de fin en español"""
-        return "Fin"
+        return "FIN"
     
     def normalize_text(self, text: str) -> str:
         """Normaliza texto en español"""

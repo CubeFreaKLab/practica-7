@@ -17,7 +17,6 @@ def main():
     
     # Texto del diagrama en español
     texto_diagrama = """
-INICIO
 Mostrar pantalla de login
 Leer nombre de usuario
 Leer contraseña

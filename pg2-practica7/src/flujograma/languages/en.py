@@ -46,6 +46,12 @@ class EnglishRules(LanguageRules):
             r'(?:call|invoke)\s+(.+?)[.]?$'
         ]
     
+    def get_start_patterns(self) -> List[str]:
+        """Patrones para nodos de inicio en inglés"""
+        return [
+            r'^(?:start|begin|initialize|init|commence)[.]?$',
+        ]
+    
     def get_end_patterns(self) -> List[str]:
         """Patrones para nodos de fin en inglés"""
         return [
@@ -69,11 +75,11 @@ class EnglishRules(LanguageRules):
     
     def get_start_text(self) -> str:
         """Texto para el nodo de inicio en inglés"""
-        return "Start"
+        return "START"
     
     def get_end_text(self) -> str:
         """Texto para el nodo de fin en inglés"""
-        return "End"
+        return "END"
     
     def normalize_text(self, text: str) -> str:
         """Normaliza texto en inglés"""

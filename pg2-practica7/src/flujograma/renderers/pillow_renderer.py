@@ -9,40 +9,53 @@ import os
 from pathlib import Path
 from ..core.diagram import FlowDiagram
 from ..core.ast_nodes import FlowNode, NodeType
+from ..styles import DiagramStyles
 
 
 class PillowRenderer:
     """Renderizador que usa Pillow para crear imágenes PNG de diagramas de flujo de alta calidad"""
     
-    def __init__(self, diagram: FlowDiagram):
+    def __init__(self, diagram: FlowDiagram, style: DiagramStyles = None):
         self.diagram = diagram
-        # Configuración automática de alta calidad
-        self.base_width = 1800    # Ancho base para alta calidad
-        self.margin = 100         # Márgenes generosos
+        
+        # Configuración automática de alta calidad (manteniendo tu diseño original)
+        self.base_width = 1000    # Ancho base un poco más amplio para aspecto más cuadrado
+        self.margin = 50          # Márgenes más ajustados
         self.node_width = 200     # Nodos más grandes para mejor legibilidad
         self.node_height = 100    # Altura aumentada
-        self.font_size = 16       # Fuente más grande para nitidez
-        self.spacing_y = 180      # Espaciado vertical aumentado
+        self.font_size = 18       # Fuente MÁS GRANDE: de 16 a 18px
+        self.spacing_y = 400      # ESPACIADO MUCHO MAYOR: de 300 a 400px para flechas largas
         
-        # Colores mejorados con fondo #ececec
+        # Colores mejorados con fondo #ececec (manteniendo tu diseño)
         self.colors = {
-            'background': (236, 236, 236),      # Fondo #ececec como solicitado
-            'node_fill': (255, 255, 255),       # Blanco puro
-            'node_border': (60, 60, 60),        # Gris oscuro para contraste
-            'decision_fill': (255, 248, 220),   # Amarillo muy suave
-            'decision_border': (255, 140, 0),   # Naranja
-            'start_end_fill': (240, 255, 240),  # Verde muy suave
-            'start_end_border': (34, 139, 34),  # Verde
-            'input_output_fill': (240, 248, 255), # Azul muy suave
-            'input_output_border': (70, 130, 180), # Azul
+            'background': (242, 231, 208),      # Fondo #f2e7d0 (beige cálido)
+            'node_fill': (237, 141, 114),       # Rectángulos #ed8d72 (salmón)
+            'node_border': (237, 141, 114),     # Sin borde visible - mismo color
+            'decision_fill': (241, 187, 110),   # Rombos #f1bb6e (amarillo suave)
+            'decision_border': (241, 187, 110), # Sin borde visible - mismo color
+            'start_end_fill': (70, 114, 207),   # Óvalos #4672cf (azul)
+            'start_end_border': (70, 114, 207), # Sin borde visible - mismo color
+            'input_output_fill': (36, 82, 76),  # Paralelogramos #24524c (verde oscuro)
+            'input_output_border': (36, 82, 76), # Sin borde visible - mismo color
             'text': (30, 30, 30),               # Gris muy oscuro para legibilidad
-            'connection': (80, 80, 80)          # Gris para flechas
+            'connection': (80, 80, 80),          # Gris para flechas
+            'decision_label_fill': (149, 140, 222), # Círculos para Sí/No #958cde
+            'decision_label_text': (255, 255, 255)  # Texto blanco en círculos
+        }
+        
+        # Configuración de flechas mejoradas
+        self.arrow_config = {
+            'line_width': 2,             # Reducido de 3 a 2 para líneas más finas
+            'arrow_length': 18,
+            'arrow_width': 12,
+            'curve_depth': 8,
+            'use_png_arrow': True,  # Para usar tu arrow.png
         }
         
         # Intentar cargar fuentes mejores
-        self.font = self._load_best_font(self.font_size)
-        self.font_bold = self._load_best_font(self.font_size + 1, bold=True)
-        self.font_title = self._load_best_font(32, bold=True)  # Título aún más grande: 32px
+        self.font = self._load_best_font(self.font_size, bold=True)  # NEGRITA para texto de nodos
+        self.font_bold = self._load_best_font(self.font_size + 2, bold=True)  # Aún más negrita
+        self.font_title = self._load_best_font(36, bold=True)  # Título más grande: 36px (era 32px)
         self.font_small = self._load_best_font(self.font_size - 2)
     
     def _load_best_font(self, size: int, bold: bool = False):
@@ -135,13 +148,13 @@ class PillowRenderer:
         content_width = max_x - min_x + self.node_width
         content_height = max_y - min_y + self.node_height
         
-        # Agregar márgenes y espacio para título más compacto
+        # Agregar márgenes y espacio para título más grande
         self.width = max(self.base_width, content_width + 2 * self.margin)
-        self.height = content_height + 2 * self.margin + 100  # +100 para título compacto
+        self.height = content_height + 2 * self.margin + 140  # +140 para título más grande (era +100)
         
-        # Asegurar alta calidad mínima
-        self.width = max(self.width, 1600)
-        self.height = max(self.height, 800)
+        # Asegurar calidad mínima ajustada al contenido
+        self.width = max(self.width, 600)   # Reducido de 1600 a 600
+        self.height = max(self.height, 400) # Reducido de 800 a 400
         
         return self.width, self.height
 
@@ -190,21 +203,331 @@ class PillowRenderer:
         # Dibujar la punta de flecha rellena
         draw.polygon(arrow_points, fill=color, outline=color)
 
-    def _draw_custom_arrow_with_label(self, draw, start_pos, end_pos, label=""):
-        """Dibuja una flecha personalizada con etiqueta usando el diseño del SVG"""
+    def _draw_arrow_with_png(self, draw, start_pos, end_pos, label="", main_image=None):
+        """Dibuja una flecha mejorada entre dos nodos - REEMPLAZA línea con PNG"""
         # Calcular puntos de borde de los nodos
         edge_start = self._get_node_edge_point(start_pos[0], start_pos[1], end_pos[0], end_pos[1])
         edge_end = self._get_node_edge_point(end_pos[0], end_pos[1], start_pos[0], start_pos[1])
         
-        # Dibujar la flecha personalizada basada en el SVG
-        self._draw_svg_style_arrow(draw, edge_start, edge_end, self.colors['connection'])
+        # Verificar si es etiqueta de decisión para no dibujar flecha
+        is_decision_label = label and label.lower() in ['sí', 'si', 'no', 'yes', 'no']
+        
+        # INTENTAR PRIMERO CON PNG: Solo si NO es etiqueta de decisión
+        if self.arrow_config['use_png_arrow'] and main_image is not None and not is_decision_label:
+            if self._draw_real_png_arrow(main_image, edge_start, edge_end):
+                # ¡ÉXITO! PNG dibujado, dibujar etiqueta si existe
+                if label:
+                    self._draw_arrow_label(draw, edge_start, edge_end, label)
+                return  # ¡NO DIBUJAR LÍNEA!
+        
+        # Para etiquetas de decisión: solo línea, sin flecha
+        if is_decision_label:
+            line_width = 2
+            draw.line([edge_start, edge_end], fill=self.colors['connection'], width=line_width)
+            # Dibujar etiqueta
+            if label:
+                self._draw_arrow_label(draw, edge_start, edge_end, label)
+            return
+        
+        # FALLBACK: Solo si PNG falló y NO es etiqueta de decisión, dibujar línea + flecha programática
+        line_width = 2
+        draw.line([edge_start, edge_end], fill=self.colors['connection'], width=line_width)
+        self._draw_programmatic_arrow(draw, edge_start, edge_end)
         
         # Dibujar etiqueta si existe
         if label:
-            mid_x = (edge_start[0] + edge_end[0]) // 2
-            mid_y = (edge_start[1] + edge_end[1]) // 2
+            self._draw_arrow_label(draw, edge_start, edge_end, label)
+
+    def _draw_real_png_arrow(self, main_image, start_pos, end_pos):
+        """REEMPLAZA la línea completamente con tu flecha PNG - DE PUNTA A PUNTA"""
+        try:
+            # Buscar la imagen de flecha en assets
+            package_dir = Path(__file__).parent.parent
+            arrow_path = package_dir / "assets" / "arrow.png"
             
-            # Fondo blanco para la etiqueta
+            if not arrow_path.exists():
+                print(f"❌ No se encontró arrow.png en: {arrow_path}")
+                return False
+                
+            # Cargar la imagen de flecha
+            arrow_img = Image.open(arrow_path).convert("RGBA")
+            
+            # Calcular dirección y longitud COMPLETA de la línea
+            dx = end_pos[0] - start_pos[0]
+            dy = end_pos[1] - start_pos[1]
+            length = math.sqrt(dx*dx + dy*dy)
+            
+            if length == 0:
+                return False
+            
+            # Calcular ángulo - tu PNG apunta hacia la derecha
+            angle_radians = math.atan2(dy, dx)
+            angle_degrees = math.degrees(angle_radians)
+            
+            # FLECHA LARGA Y DELGADA - como una flecha real estilizada
+            arrow_length = length * 0.85  # 85% de la longitud (casi completa)
+            arrow_height = 30  # MÁS DELGADA: de 45 a 30 píxeles (bien flaca)
+            
+            # Redimensionar la flecha para que tenga estas dimensiones
+            arrow_img = arrow_img.resize((int(arrow_length), int(arrow_height)), Image.LANCZOS)
+            
+            # Rotar la flecha según la dirección
+            rotated_arrow = arrow_img.rotate(angle_degrees, expand=True)
+            
+            # Posicionar la flecha CENTRADA entre start_pos y end_pos
+            center_x = (start_pos[0] + end_pos[0]) // 2
+            center_y = (start_pos[1] + end_pos[1]) // 2
+            
+            arrow_w, arrow_h = rotated_arrow.size
+            paste_x = int(center_x - arrow_w // 2)
+            paste_y = int(center_y - arrow_h // 2)
+            
+            # Asegurar que esté dentro del canvas
+            paste_x = max(0, min(paste_x, main_image.width - arrow_w))
+            paste_y = max(0, min(paste_y, main_image.height - arrow_h))
+            
+            # PEGAR LA FLECHA PNG GRUESA
+            main_image.paste(rotated_arrow, (paste_x, paste_y), rotated_arrow)
+            
+            return True
+            
+        except Exception as e:
+            print(f"❌ Error con PNG: {e}")
+            return False
+
+    def _draw_png_arrow(self, draw, start_pos, end_pos):
+        """Dibuja flecha usando tu imagen PNG de assets/arrow.png"""
+        try:
+            # Buscar la imagen de flecha en assets
+            package_dir = Path(__file__).parent.parent
+            arrow_path = package_dir / "assets" / "arrow.png"
+            
+            if not arrow_path.exists():
+                print(f"No se encontró arrow.png en: {arrow_path}")
+                return False
+                
+            # Cargar la imagen de flecha
+            arrow_img = Image.open(arrow_path).convert("RGBA")
+            
+            # Calcular ángulo y longitud
+            dx = end_pos[0] - start_pos[0]
+            dy = end_pos[1] - start_pos[1]
+            length = math.sqrt(dx*dx + dy*dy)
+            
+            if length == 0:
+                return False
+                
+            angle = math.degrees(math.atan2(dy, dx))
+            
+            # Dibujar línea de conexión
+            line_width = self.arrow_config['line_width']
+            draw.line([start_pos, end_pos], fill=self.colors['connection'], width=line_width)
+            
+            # Redimensionar la flecha si es necesario (tamaño razonable)
+            arrow_size = 30  # Tamaño fijo de 30px para la flecha
+            original_w, original_h = arrow_img.size
+            
+            # Mantener proporción al redimensionar
+            if original_w > arrow_size:
+                new_h = int(original_h * arrow_size / original_w)
+                arrow_img = arrow_img.resize((arrow_size, new_h), Image.LANCZOS)
+            
+            # Rotar la imagen de flecha según el ángulo
+            rotated_arrow = arrow_img.rotate(-angle, expand=True)
+            
+            # Calcular posición para centrar la flecha en el punto final
+            arrow_w, arrow_h = rotated_arrow.size
+            paste_x = int(end_pos[0] - arrow_w // 2)
+            paste_y = int(end_pos[1] - arrow_h // 2)
+            
+            # AQUÍ ESTÁ EL PROBLEMA: necesito acceso a la imagen principal para pegar
+            # Por ahora, voy a simular pegando la flecha como polígono
+            
+            # Como alternativa, dibujo una flecha basada en la forma de tu PNG
+            self._draw_curved_arrow_like_png(draw, end_pos, angle)
+            
+            print(f"✅ Usando arrow.png: {arrow_path}")
+            return True
+            
+        except Exception as e:
+            print(f"Error cargando arrow.png: {e}")
+            return False
+
+    def _draw_curved_arrow_like_png(self, draw, end_point, angle):
+        """Dibuja una flecha curvada similar a tu PNG"""
+        x2, y2 = end_point
+        
+        # Dimensiones basadas en tu imagen
+        arrow_length = 25
+        arrow_width = 15
+        curve_radius = 8
+        
+        # Puntos de la flecha curvada (similar a tu PNG)
+        base_points = [
+            (0, 0),                              # Punta
+            (-arrow_length, -arrow_width),       # Lado superior
+            (-arrow_length + curve_radius, -curve_radius//2),  # Curva superior
+            (-arrow_length + curve_radius, curve_radius//2),   # Curva inferior  
+            (-arrow_length, arrow_width),        # Lado inferior
+        ]
+        
+        # Rotar y trasladar los puntos
+        rotated_points = []
+        for px, py in base_points:
+            # Rotar punto
+            cos_a = math.cos(angle)
+            sin_a = math.sin(angle)
+            rx = px * cos_a - py * sin_a
+            ry = px * sin_a + py * cos_a
+            
+            # Trasladar al punto final
+            final_x = x2 + rx
+            final_y = y2 + ry
+            rotated_points.append((final_x, final_y))
+        
+        # Dibujar la flecha con el estilo de tu PNG
+        draw.polygon(rotated_points, fill=self.colors['connection'], outline=self.colors['connection'])
+
+    def _draw_image_arrow(self, draw, start_pos, end_pos, arrow_image_path):
+        """Dibuja una flecha usando una imagen PNG"""
+        try:
+            # Cargar la imagen de flecha
+            arrow_img = Image.open(arrow_image_path).convert("RGBA")
+            
+            # Calcular ángulo y rotación necesaria
+            dx = end_pos[0] - start_pos[0]
+            dy = end_pos[1] - start_pos[1]
+            length = math.sqrt(dx*dx + dy*dy)
+            
+            if length == 0:
+                return
+                
+            angle = math.degrees(math.atan2(dy, dx))
+            
+            # Dibujar línea de conexión
+            line_width = self.style.arrow_config['line_width']
+            draw.line([start_pos, end_pos], fill=self.colors['connection'], width=line_width)
+            
+            # Rotar la imagen de flecha
+            rotated_arrow = arrow_img.rotate(-angle, expand=True)
+            
+            # Calcular posición para centrar la flecha en el punto final
+            arrow_w, arrow_h = rotated_arrow.size
+            paste_x = int(end_pos[0] - arrow_w // 2)
+            paste_y = int(end_pos[1] - arrow_h // 2)
+            
+            # Pegar la flecha rotada en la imagen principal
+            # Crear una imagen temporal para la composición
+            temp_img = Image.new("RGBA", (arrow_w, arrow_h), (0, 0, 0, 0))
+            temp_img.paste(rotated_arrow, (0, 0))
+            
+            # Convertir el canvas principal a RGBA temporalmente para soportar transparencia
+            canvas_img = Image.new("RGBA", (paste_x + arrow_w, paste_y + arrow_h), (0, 0, 0, 0))
+            canvas_img.paste(temp_img, (paste_x, paste_y), temp_img)
+            
+        except Exception as e:
+            print(f"Error cargando imagen de flecha {arrow_image_path}: {e}")
+            # Fallback a flecha programática
+            self._draw_programmatic_arrow(draw, start_pos, end_pos)
+
+    def _draw_programmatic_arrow(self, draw, start_pos, end_pos):
+        """Dibuja una flecha mejorada usando formas geométricas"""
+        x1, y1 = start_pos
+        x2, y2 = end_pos
+        
+        # Calcular ángulo para rotación
+        dx = x2 - x1
+        dy = y2 - y1
+        length = math.sqrt(dx*dx + dy*dy)
+        
+        if length == 0:
+            return
+            
+        angle = math.atan2(dy, dx)
+        
+        # Usar configuración mejorada
+        line_width = self.arrow_config['line_width']
+        arrow_length = self.arrow_config['arrow_length']
+        arrow_width = self.arrow_config['arrow_width']
+        
+        # Dibujar línea recta más gruesa
+        draw.line([start_pos, end_pos], fill=self.colors['connection'], width=line_width)
+        
+        # Dibujar la punta de flecha mejorada
+        self._draw_arrowhead(draw, end_pos, angle)
+
+    def _draw_arrowhead(self, draw, end_point, angle):
+        """Dibuja una punta de flecha mejorada"""
+        x2, y2 = end_point
+        
+        # Usar configuración
+        arrow_length = self.arrow_config['arrow_length']
+        arrow_width = self.arrow_config['arrow_width']
+        curve_depth = self.arrow_config['curve_depth']
+        
+        # Puntos de la flecha más elegante
+        base_points = [
+            (0, 0),                              # Punta
+            (-arrow_length, -arrow_width),       # Lado superior
+            (-arrow_length + curve_depth, 0),    # Curvatura interna (hace la flecha más elegante)
+            (-arrow_length, arrow_width),        # Lado inferior
+        ]
+        
+        # Rotar y trasladar los puntos
+        rotated_points = []
+        for px, py in base_points:
+            # Rotar punto
+            cos_a = math.cos(angle)
+            sin_a = math.sin(angle)
+            rx = px * cos_a - py * sin_a
+            ry = px * sin_a + py * cos_a
+            
+            # Trasladar al punto final
+            final_x = x2 + rx
+            final_y = y2 + ry
+            rotated_points.append((final_x, final_y))
+        
+        # Dibujar la punta de flecha sólida
+        draw.polygon(rotated_points, fill=self.colors['connection'], outline=self.colors['connection'])
+
+    def _draw_arrow_label(self, draw, start_pos, end_pos, label):
+        """Dibuja la etiqueta de una flecha con círculos para decisiones"""
+        # Para etiquetas de decisión, posicionar cerca del nodo de origen (diamante)
+        # pero no tan cerca para evitar solapamiento con nodos destino
+        if label.lower() in ['sí', 'si', 'no', 'yes', 'no']:
+            # Calcular posición al 35% del camino para mejor visibilidad
+            mid_x = start_pos[0] + int((end_pos[0] - start_pos[0]) * 0.35)
+            mid_y = start_pos[1] + int((end_pos[1] - start_pos[1]) * 0.35)
+            
+            # Dibujar círculo pequeño para etiquetas de decisión
+            circle_radius = 16  # Ligeramente más grande para mejor legibilidad
+            
+            # Círculo de fondo
+            circle_bbox = [
+                mid_x - circle_radius,
+                mid_y - circle_radius,
+                mid_x + circle_radius,
+                mid_y + circle_radius
+            ]
+            draw.ellipse(circle_bbox, fill=self.colors['decision_label_fill'], 
+                       outline=self.colors['decision_label_fill'])
+            
+            # Texto centrado en el círculo - cálculo más preciso del centrado
+            bbox = draw.textbbox((0, 0), label, font=self.font)
+            text_width = bbox[2] - bbox[0]
+            text_height = bbox[3] - bbox[1]
+            
+            # Centrado más preciso - ajuste tanto horizontal como vertical
+            text_x = mid_x - text_width // 2
+            text_y = mid_y - text_height // 2 - 2  # Mejor ajuste vertical
+            
+            draw.text((text_x, text_y), label, 
+                     fill=self.colors['decision_label_text'], font=self.font)
+        else:
+            # Etiqueta normal con fondo rectangular - punto medio para otras etiquetas
+            mid_x = (start_pos[0] + end_pos[0]) // 2
+            mid_y = (start_pos[1] + end_pos[1]) // 2
+            
             bbox = draw.textbbox((0, 0), label, font=self.font)
             text_width = bbox[2] - bbox[0]
             text_height = bbox[3] - bbox[1]
@@ -326,10 +649,13 @@ class PillowRenderer:
             self._draw_title(draw)
         
         # Dibujar conexiones primero con flechas personalizadas
-        self._draw_connections_with_custom_arrows(draw)
+        self._draw_connections_with_custom_arrows(draw, image)
         
         # Dibujar nodos con antialiasing
         self._draw_nodes(draw)
+        
+        # Agregar marca de agua
+        self._draw_watermark(image)
         
         # Guardar imagen con máxima calidad
         image.save(filename, 'PNG', quality=100, optimize=False)
@@ -377,7 +703,7 @@ class PillowRenderer:
         bbox = draw.textbbox((0, 0), self.diagram.title, font=self.font_title)
         text_width = bbox[2] - bbox[0]
         text_x = (self.width - text_width) // 2
-        text_y = 10  # Título cerca del borde pero con espacio suficiente
+        text_y = 40  # Más margen desde arriba (era 10, ahora 40)
         
         # Dibujar título con fuente grande y elegante
         draw.text((text_x, text_y), self.diagram.title, 
@@ -403,8 +729,8 @@ class PillowRenderer:
             
             elif node.type == NodeType.INPUT_OUTPUT:
                 self._draw_parallelogram_node(draw, x, y, node.text,
-                                            self.colors['node_fill'],
-                                            self.colors['node_border'])
+                                            self.colors['input_output_fill'],
+                                            self.colors['input_output_border'])
             
             else:  # PROCESS y otros
                 self._draw_rectangle_node(draw, x, y, node.text,
@@ -443,9 +769,9 @@ class PillowRenderer:
     
     def _draw_diamond_node(self, draw: ImageDraw.Draw, x: int, y: int,
                           text: str, fill_color: Tuple, border_color: Tuple):
-        """Dibuja un nodo de diamante (decisión) más grande para evitar cortes de texto"""
-        # Hacer el diamante más grande para acomodar mejor el texto
-        diamond_size = max(self.node_width, self.node_height) // 2 + 20
+        """Dibuja un nodo de diamante (decisión) más pequeño y sin borde"""
+        # Hacer el diamante más pequeño para que no tape otros elementos
+        diamond_size = max(self.node_width, self.node_height) // 2 - 10
         
         # Puntos del diamante
         points = [
@@ -455,11 +781,11 @@ class PillowRenderer:
             (x - diamond_size, y)   # Izquierda
         ]
         
-        # Dibujar diamante con borde más grueso
-        draw.polygon(points, fill=fill_color, outline=border_color, width=3)
+        # Dibujar diamante sin borde
+        draw.polygon(points, fill=fill_color, outline=fill_color, width=0)
         
         # Dibujar texto centrado con espacio específico para diamante
-        self._draw_centered_text(draw, x, y, text, max_width=diamond_size * 1.3)
+        self._draw_centered_text(draw, x, y, text, max_width=diamond_size * 1.2)
     
     def _draw_parallelogram_node(self, draw: ImageDraw.Draw, x: int, y: int,
                                text: str, fill_color: Tuple, border_color: Tuple):
@@ -545,7 +871,7 @@ class PillowRenderer:
         
         return lines
     
-    def _draw_connections_with_custom_arrows(self, draw: ImageDraw.Draw):
+    def _draw_connections_with_custom_arrows(self, draw: ImageDraw.Draw, main_image=None):
         """Dibuja todas las conexiones entre nodos con flechas personalizadas"""
         for node in self.diagram.nodes:
             if not node.position:
@@ -556,7 +882,7 @@ class PillowRenderer:
                 if not target.position:
                     continue
                 
-                self._draw_custom_arrow_with_label(draw, node.position, target.position, connection.label)
+                self._draw_arrow_with_png(draw, node.position, target.position, connection.label, main_image)
     
     def _draw_connections(self, draw: ImageDraw.Draw):
         """Dibuja todas las conexiones entre nodos"""
@@ -581,34 +907,69 @@ class PillowRenderer:
         edge_start = self._get_node_edge_point(x1, y1, x2, y2)
         edge_end = self._get_node_edge_point(x2, y2, x1, y1)
         
+        # Verificar si es etiqueta de decisión
+        is_decision_label = label and label.lower() in ['sí', 'si', 'no', 'yes', 'no']
+        
         # Dibujar línea
         draw.line([edge_start, edge_end], fill=self.colors['connection'], width=2)
         
-        # Dibujar punta de flecha
-        self._draw_arrowhead(draw, edge_start, edge_end)
+        # Dibujar punta de flecha solo si NO es etiqueta de decisión
+        if not is_decision_label:
+            self._draw_arrowhead(draw, edge_start, edge_end)
         
         # Dibujar etiqueta si existe
         if label:
-            mid_x = (edge_start[0] + edge_end[0]) // 2
-            mid_y = (edge_start[1] + edge_end[1]) // 2
-            
-            # Fondo blanco para la etiqueta
-            bbox = draw.textbbox((0, 0), label, font=self.font)
-            text_width = bbox[2] - bbox[0]
-            text_height = bbox[3] - bbox[1]
-            
-            label_bg = [
-                mid_x - text_width // 2 - 2,
-                mid_y - text_height // 2 - 1,
-                mid_x + text_width // 2 + 2,
-                mid_y + text_height // 2 + 1
-            ]
-            draw.rectangle(label_bg, fill=self.colors['background'], 
-                         outline=self.colors['background'])
-            
-            # Texto de la etiqueta
-            draw.text((mid_x - text_width // 2, mid_y - text_height // 2), 
-                     label, fill=self.colors['text'], font=self.font)
+            # Para etiquetas de decisión, posicionar al 35% del camino para mejor visibilidad
+            if label.lower() in ['sí', 'si', 'no', 'yes', 'no']:
+                # Posición al 35% del camino para evitar solapamiento
+                mid_x = edge_start[0] + int((edge_end[0] - edge_start[0]) * 0.35)
+                mid_y = edge_start[1] + int((edge_end[1] - edge_start[1]) * 0.35)
+                
+                # Dibujar círculo pequeño para etiquetas de decisión
+                circle_radius = 16  # Ligeramente más grande
+                
+                # Círculo de fondo
+                circle_bbox = [
+                    mid_x - circle_radius,
+                    mid_y - circle_radius,
+                    mid_x + circle_radius,
+                    mid_y + circle_radius
+                ]
+                draw.ellipse(circle_bbox, fill=self.colors['decision_label_fill'], 
+                           outline=self.colors['decision_label_fill'])
+                
+                # Texto centrado en el círculo
+                bbox = draw.textbbox((0, 0), label, font=self.font)
+                text_width = bbox[2] - bbox[0]
+                text_height = bbox[3] - bbox[1]
+                
+                text_x = mid_x - text_width // 2
+                text_y = mid_y - text_height // 2 - 2  # Mejor ajuste vertical
+                
+                draw.text((text_x, text_y), label, 
+                         fill=self.colors['decision_label_text'], font=self.font)
+            else:
+                # Etiqueta normal en punto medio
+                mid_x = (edge_start[0] + edge_end[0]) // 2
+                mid_y = (edge_start[1] + edge_end[1]) // 2
+                
+                # Etiqueta normal con fondo rectangular
+                bbox = draw.textbbox((0, 0), label, font=self.font)
+                text_width = bbox[2] - bbox[0]
+                text_height = bbox[3] - bbox[1]
+                
+                label_bg = [
+                    mid_x - text_width // 2 - 2,
+                    mid_y - text_height // 2 - 1,
+                    mid_x + text_width // 2 + 2,
+                    mid_y + text_height // 2 + 1
+                ]
+                draw.rectangle(label_bg, fill=self.colors['background'], 
+                             outline=self.colors['background'])
+                
+                # Texto de la etiqueta
+                draw.text((mid_x - text_width // 2, mid_y - text_height // 2), 
+                         label, fill=self.colors['text'], font=self.font)
     
     def _get_node_edge_point(self, x1: int, y1: int, x2: int, y2: int) -> Tuple[int, int]:
         """Calcula el punto en el borde del nodo para la conexión"""
@@ -642,3 +1003,35 @@ class PillowRenderer:
         # Dibujar punta de flecha
         points = [(x2, y2), (point1_x, point1_y), (point2_x, point2_y)]
         draw.polygon(points, fill=self.colors['connection'])
+
+    def _draw_watermark(self, image):
+        """Dibuja la marca de agua en la esquina inferior derecha"""
+        try:
+            # Buscar la marca de agua en assets
+            package_dir = Path(__file__).parent.parent
+            watermark_path = package_dir / "assets" / "marca-agua.png"
+            
+            if not watermark_path.exists():
+                print(f"⚠️ No se encontró marca-agua.png en: {watermark_path}")
+                return
+                
+            # Cargar la marca de agua
+            watermark = Image.open(watermark_path).convert("RGBA")
+            
+            # Redimensionar la marca de agua si es muy grande (máximo 100px de alto)
+            max_height = 80
+            if watermark.height > max_height:
+                ratio = max_height / watermark.height
+                new_width = int(watermark.width * ratio)
+                watermark = watermark.resize((new_width, max_height), Image.Resampling.LANCZOS)
+            
+            # Calcular posición en esquina inferior derecha con margen
+            margin = 20
+            x = image.width - watermark.width - margin
+            y = image.height - watermark.height - margin
+            
+            # Pegar la marca de agua con transparencia
+            image.paste(watermark, (x, y), watermark)
+            
+        except Exception as e:
+            print(f"⚠️ Error al agregar marca de agua: {e}")

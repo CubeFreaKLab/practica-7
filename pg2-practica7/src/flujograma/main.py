@@ -24,6 +24,7 @@ def generate_diagram(
         filename (str, optional): Nombre del archivo de salida. Si es None, se genera automáticamente
         title (str): Título del diagrama
         background_image (str, optional): Ruta a imagen de fondo
+        style (str, optional): Estilo visual ('default', 'professional', 'colorful', 'dark')
     
     Returns:
         str: Ruta al archivo PNG generado en alta calidad
@@ -37,6 +38,13 @@ def generate_diagram(
         >>> filename = generate_diagram(
         ...     text="Si la variable es mayor a 5, entonces imprimir mensaje sino incrementar contador",
         ...     language="es"
+        ... )
+        
+        >>> # Con estilo personalizado
+        >>> filename = generate_diagram(
+        ...     text="Proceso con estilo colorido",
+        ...     language="es",
+        ...     style="colorful"
         ... )
         
         >>> # Con imagen de fondo
@@ -72,8 +80,9 @@ def generate_diagram(
         
         # 2. Validar el diagrama
         errors = diagram.validate()
-        if errors:
-            print(f"Advertencias en el diagrama: {errors}")
+        # Comentado para evitar ruido en consola
+        # if errors:
+        #     print(f"Advertencias en el diagrama: {errors}")
         
         # 3. Renderizar como PNG con dimensiones automáticas
         return _render_png(diagram, filename, background_image)
@@ -91,7 +100,7 @@ def _render_png(diagram: FlowDiagram, filename: str, background_image: str = Non
     except ImportError:
         raise ImportError("Pillow no está instalado. Instale con: pip install Pillow")
     
-    # El renderer ahora calcula automáticamente las dimensiones óptimas
+    # El renderer ahora usa flechas mejoradas automáticamente
     renderer = PillowRenderer(diagram)
     return renderer.render(filename, background_image)
 

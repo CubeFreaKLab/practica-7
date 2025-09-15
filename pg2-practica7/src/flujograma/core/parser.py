@@ -52,10 +52,12 @@ class FlowParser:
             
             new_nodes = self._parse_line(line.strip())
             
-            # Conectar con el nodo anterior
+            # Conectar con el nodo anterior solo si se crearon nuevos nodos
             if new_nodes and current_node:
                 current_node.add_connection(new_nodes[0])
                 current_node = new_nodes[-1]  # El último nodo creado
+            elif new_nodes:  # Si hay nuevos nodos pero no hay current_node
+                current_node = new_nodes[-1]
         
         # Crear nodo de fin automáticamente si no existe
         if not self.diagram.end_nodes:
@@ -97,8 +99,9 @@ class FlowParser:
             (self.rules.conditional_patterns, self._parse_conditional),
             (self.rules.loop_patterns, self._parse_loop),
             (self.rules.input_output_patterns, self._parse_input_output),
-            (self.rules.process_patterns, self._parse_process),
+            (self.rules.start_patterns, self._parse_start),
             (self.rules.end_patterns, self._parse_end),
+            (self.rules.process_patterns, self._parse_process),
         ]
         
         for pattern_list, parser_func in patterns:
@@ -192,6 +195,20 @@ class FlowParser:
         self.diagram.add_node(process_node)
         
         return [process_node]
+    
+    def _parse_start(self, match, line: str) -> List[Any]:
+        """Parsea un nodo de inicio explícito - retorna vacío si ya existe uno automático"""
+        # Si ya hay un nodo de inicio automático, no crear otro
+        start_nodes = [node for node in self.diagram.nodes if hasattr(node, 'type') and node.type == 'start']
+        if start_nodes:
+            # Actualizar el texto del nodo existente para usar mayúsculas
+            start_nodes[0].text = self.rules.get_start_text()
+            return []  # No crear nuevo nodo
+        
+        # Si no hay nodo de inicio, crear uno
+        start_node = StartNode(self._get_next_node_id(), self.rules.get_start_text())
+        self.diagram.add_node(start_node)
+        return [start_node]
     
     def _parse_end(self, match, line: str) -> List[Any]:
         """Parsea un nodo de fin"""

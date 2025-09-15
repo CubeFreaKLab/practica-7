@@ -14,6 +14,7 @@ class LanguageRules(ABC):
         self.loop_patterns = self.get_loop_patterns()
         self.input_output_patterns = self.get_input_output_patterns()
         self.process_patterns = self.get_process_patterns()
+        self.start_patterns = self.get_start_patterns()
         self.end_patterns = self.get_end_patterns()
         self.input_keywords = self.get_input_keywords()
         self.output_keywords = self.get_output_keywords()
@@ -36,6 +37,11 @@ class LanguageRules(ABC):
     @abstractmethod
     def get_process_patterns(self) -> List[str]:
         """Retorna patrones regex para procesos"""
+        pass
+    
+    @abstractmethod
+    def get_start_patterns(self) -> List[str]:
+        """Retorna patrones regex para nodos de inicio"""
         pass
     
     @abstractmethod
